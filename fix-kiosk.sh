@@ -83,9 +83,12 @@ sudo tee /usr/local/lib/rcs/rcs-kiosk.sh >/dev/null <<'RCS_EOF'
 
 rotate="$(cat /run/rcs-kiosk/rotate 2>/dev/null || echo 0)"
 if [ "$rotate" != 0 ]; then
+  # The setting is how far the picture turns clockwise. A Wayland output transform counts the other
+  # way (on the first unit, --transform 90 showed the bar upside down), so 90 clockwise is transform 270.
+  transform=$(( (360 - rotate) % 360 ))
   # cage gives each connected screen an output; wlr-randr lists them, one name at the start of a line.
   for output in $(wlr-randr | awk '/^[^ \t]/ { print $1 }'); do
-    wlr-randr --output "$output" --transform "$rotate" || echo "Could not turn ${output} by ${rotate}."
+    wlr-randr --output "$output" --transform "$transform" || echo "Could not turn ${output} by ${rotate}."
   done
 fi
 
@@ -104,7 +107,7 @@ sudo tee /etc/default/rcs-kiosk >/dev/null <<'RCS_EOF'
 #
 # How far to turn the picture, clockwise: 0, 90, 180 or 270. auto turns a portrait screen (taller
 # than wide, like the 440x1920 bar) by 90 and leaves a landscape one alone. If the panel shows upside
-# down after auto, set 270.
+# down, set 270.
 RCS_SCREEN_ROTATE=auto
 
 # How touches are turned to match. follow turns them with the picture, which suits a touch controller
